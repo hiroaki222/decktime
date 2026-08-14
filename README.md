@@ -1,47 +1,45 @@
 # decktime
 
-DJ セット向けのフルスクリーン カウントダウン タイマー PWA. スマホ縦画面前提, 現在時刻 / 残り時間 / 経過時間の 3 分割ビュー, 遅延の少ない秒表示, スリープ抑止.
+[日本語](./README.ja.md)
 
-**English version → [README.en.md](./README.en.md)**
+Full-screen countdown timer PWA for DJ sets. Portrait mobile first, three-panel view (clock / remaining / elapsed) with second-level precision, and a screen wake-lock toggle.
 
----
+## Features
 
-## 主な機能
+- **Three-panel layout**: top = current clock, middle = remaining (countdown), bottom = elapsed (count-up). All shown as `H:MM:SS` down to seconds.
+- **HH:MM start/end pairs**: sessions are defined by wall-clock start and end times, so it matches the lineup on the flyer instead of a raw duration.
+- **Progressive urgency**: remaining turns **yellow** at ≤ 3 minutes, **yellow + 1 Hz blink** at ≤ 1 minute, and **red** once you've gone over.
+- **Early START is allowed**: press START before the session's start time and ELAPSED counts *negatively* toward zero, flipping to positive the moment the session begins.
+- **Saved presets**: keep up to 12 favourite start–end pairs. One tap applies a preset and returns to the timer. Sorted ascending. `×` deletes with a confirmation modal.
+- **Screen Wake Lock toggle**: `SLEEP: OFF / ON` indicator in the top-right, tappable to toggle. Once you manually turn it off it stays off — no surprise re-acquire.
+- **Custom confirm modals**: RESET / OVERWRITE / DELETE all use in-app dialogs (Chakra Petch styling, blurred backdrop) instead of the browser's native `confirm()`.
+- **Zero dependencies**: a single `index.html` plus static icons. No build step, no framework.
 
-- **3 画面分割**: 上 = 現在時刻, 中 = 残り時間 (カウントダウン), 下 = 経過時間 (カウントアップ). 全て `H:MM:SS` で秒まで表示.
-- **HH:MM ペアでセット時間指定**: 開始時刻と終了時刻を入れる方式. 現場のタイムテーブルと合わせやすい.
-- **段階的な色変化 + 点滅**: 残り 3 分以下で **黄色**, 残り 1 分以下で **黄色 + 点滅 (1Hz)**, 超過で **赤**.
-- **開始前 START も許容**: セット開始時刻より前に START を押すと ELAPSED が負値でカウントされ, 開始時刻を跨ぐと自動で正に切り替わる.
-- **保存プリセット (SAVED)**: 開始–終了ペアを最大 12 件保存, タップで即セットして戻る. 昇順表示. `×` で削除確認モーダル.
-- **スリープ抑止 (Screen Wake Lock API)**: 右上に `SLEEP: OFF / ON` トグル. タップで手動切替. 手動で切ったあとは自動再取得しない.
-- **破壊操作は自前モーダル**: RESET / OVERWRITE / DELETE はネイティブ `confirm()` ではなく Chakra Petch のカスタムモーダルを表示.
-- **ゼロ依存**: 単一 `index.html` + 静的アイコンのみ. ビルドステップなし, フレームワークなし.
+## Usage
 
-## 使い方
+1. Open the app → tap `SET` (bottom-right).
+2. Pick `START` / `END`. Defaults: current time / +20 minutes. Use the `−/+ 20m` duration picker to nudge in 10-minute steps.
+3. Save frequent slots with `↑ SAVE CURRENT`. They appear at the top of the editor next time and apply in one tap.
+4. Back on the main screen, `START` begins the countdown and the wake lock activates (`SLEEP: OFF`).
 
-1. サイトを開く → 右下の `SET` をタップ.
-2. `START` / `END` を選択 (デフォルト: 現在時刻 / +20 分). `−/+ 20m` の duration picker で 10 分刻みに増減可能.
-3. よく使う時間帯は `↑ SAVE CURRENT` で保存. 次回以降は上部の SAVED から 1 タップで呼び出せる.
-4. メイン画面の `START` で計測開始. スリープ抑止が自動で有効に (`SLEEP: OFF`).
+## Stack
 
-## 技術スタック
-
-- Vanilla HTML / CSS / JavaScript (単一 `index.html`)
+- Vanilla HTML / CSS / JavaScript in a single `index.html`
 - [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch) (Google Fonts)
-- Screen Wake Lock API (secure context 必須)
-- `localStorage` — セッション状態と保存プリセット
-- Cloudflare Pages にデプロイ想定 (静的ホスティングなら何でも動く)
+- Screen Wake Lock API (requires secure context)
+- `localStorage` for session state and saved presets
+- Designed to ship as static files on Cloudflare Pages (or any static host)
 
-## ローカルで動かす
+## Local development
 
 ```bash
-# 任意の静的サーバで OK. localhost なら Wake Lock も動く.
+# Any static server works. Wake Lock is enabled on localhost too.
 cd decktime
 python3 -m http.server 8787
 # → http://localhost:8787/
 ```
 
-**Wake Lock は Secure context 必須**なので, LAN の IP (HTTP) 経由では動作しない. 実挙動を試すには localhost か HTTPS (Cloudflare Pages / cloudflared tunnel / ngrok 等) 経由でアクセスする.
+**Wake Lock requires a secure context.** Serving over `http://<lan-ip>:port/` will silently fail to acquire the lock. To exercise it, use `localhost`, HTTPS via Cloudflare Pages, or a tunnel (cloudflared / ngrok).
 
 ## Lint
 
@@ -49,17 +47,17 @@ python3 -m http.server 8787
 bun run lint
 ```
 
-`tools/lint-index.mjs` が `index.html` の構造チェック (単一 script ブロック, ID の参照/宣言整合, `document.getElementById` の使用集約) を実行する.
+`tools/lint-index.mjs` guards the structure of `index.html`: a single inline `<script>`, consistent id declarations vs. references, and centralised `document.getElementById` usage.
 
-## デプロイ
+## Deploy
 
-Cloudflare Pages の Direct Upload:
+Direct Upload to Cloudflare Pages:
 
-1. `_headers`, `manifest.webmanifest`, `index.html`, `icon-*.png`, `icon.svg`, `favicon-32.png` を zip.
+1. Zip the runtime assets: `_headers`, `manifest.webmanifest`, `index.html`, `icon-*.png`, `icon.svg`, `favicon-32.png`.
 2. Cloudflare Dashboard → Workers & Pages → Create → Pages → Upload assets.
-3. zip をドラッグして Deploy.
-4. Custom domains でサブドメイン (例: `timer.example.com`) を追加.
+3. Drag the zip in and hit Deploy.
+4. Add a custom subdomain (e.g. `timer.example.com`) under Custom domains.
 
-## ライセンス
+## License
 
 MIT
